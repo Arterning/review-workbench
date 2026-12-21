@@ -1,0 +1,258 @@
+﻿.work {
+  --ink: #5963cb;
+  --wash: #eef0ff;
+  font-size: 14px;
+  background: var(--background);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.dark .work {
+  --ink: #a9b1ff;
+  --wash: #282944;
+}
+.work header,
+.body,
+.panes,
+.work button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.work header {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+}
+.work header > :last-child {
+  margin-left: auto;
+}
+.work header > div:first-child {
+  margin-right: auto;
+  min-width: 0;
+}
+.work header b,
+.work header button {
+  white-space: nowrap;
+}
+.work header h2,
+.muted {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.body,
+.panes {
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+.work nav,
+.work aside {
+  overflow: auto;
+  padding: 16px 12px;
+  width: 225px;
+  background: color-mix(in srgb, var(--muted) 48%, var(--background));
+  border-right: 1px solid var(--border);
+}
+.work button,
+.work select {
+  cursor: pointer;
+  padding: 8px 11px;
+  border-radius: 7px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.work button:hover {
+  background: var(--accent);
+}
+.work button.active {
+  background: var(--wash);
+  color: var(--ink);
+}
+.work button.primary {
+  background: #555dcc;
+  color: white;
+  justify-content: center;
+}
+.work nav button,
+.work select,
+.work aside button {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.work select {
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+.work small,
+time,
+.muted,
+.work nav p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.work small,
+time {
+  display: block;
+}
+.work small {
+  margin: 20px 8px 9px;
+  font-weight: 600;
+}
+.work time {
+  margin-top: 4px;
+}
+.work button.item {
+  display: block;
+}
+.work main,
+.code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.work h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.work center {
+  margin: auto;
+  color: var(--muted-foreground);
+  line-height: 3;
+}
+.work center button {
+  margin: 16px auto;
+}
+.work article {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 24px clamp(20px, 4vw, 72px) 100px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.work article > * {
+  margin: 0 auto 16px;
+  max-width: 810px;
+}
+.work article :is(h1, h2, h3, h4) {
+  font-weight: 650;
+  margin-top: 24px;
+}
+.work article h1 {
+  font-size: 26px;
+}
+.work article h2 {
+  font-size: 21px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.work article ul {
+  list-style: disc;
+  padding-left: 24px;
+}
+.work article ol {
+  list-style: decimal;
+  padding-left: 24px;
+}
+.work :is(td, th) {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+}
+.work blockquote {
+  padding-left: 16px;
+  border-left: 3px solid var(--ink);
+}
+.work button.link {
+  display: inline;
+  color: var(--ink);
+  text-decoration: underline;
+  padding: 0;
+}
+.work pre,
+.work article pre {
+  background: #171c27;
+  color: #dce3f1;
+  padding: 16px;
+  overflow: auto;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.work pre img {
+  background: white;
+  width: 100%;
+}
+.code {
+  background: #131822;
+  color: #dce3f1;
+}
+.code header {
+  border-color: #303644;
+  overflow-wrap: anywhere;
+}
+.code button:hover {
+  background: #333a48;
+}
+.lines {
+  overflow: auto;
+  font:
+    13px/23px Consolas,
+    monospace;
+  white-space: pre;
+  tab-size: 4;
+  display: grid;
+  align-content: start;
+}
+.lines i {
+  display: inline-block;
+  width: 45px;
+  color: #8994aa;
+  text-align: right;
+  margin-right: 10px;
+  font-style: normal;
+  user-select: none;
+}
+.add {
+  background: #16392d;
+}
+.del {
+  background: #462830;
+}
+.lines .hit {
+  background: #414472;
+  box-shadow: inset 3px 0 #979eff;
+}
+.work dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  background: var(--background);
+  color: inherit;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: 0 0 0 100vmax #11182766;
+}
+.work dialog button {
+  display: inline-flex;
+  margin-top: 10px;
+}
+.work dialog p {
+  margin-top: 16px;
+}
+@media (max-width: 1050px) {
+  .work nav,
+  .work aside {
+    width: 175px;
+  }
+  .work header {
+    gap: 3px;
+    padding: 10px;
+  }
+  .work article {
+    padding: 16px;
+  }
+}

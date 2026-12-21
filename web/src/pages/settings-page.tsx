@@ -24,7 +24,10 @@ export function SettingsPage() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0)
+    return () => window.clearTimeout(timer)
+  }, [load])
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

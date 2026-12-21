@@ -23,7 +23,10 @@ export function HomePage() {
     }
   }, [])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, 0)
+    return () => window.clearTimeout(timer)
+  }, [refresh])
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">

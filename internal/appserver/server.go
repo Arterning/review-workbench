@@ -55,7 +55,16 @@ func serve(listener net.Listener, db *gorm.DB, dbPath string) (*Server, error) {
 		_ = listener.Close()
 		return nil, err
 	}
-	httpServer := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	work, err := api.Workbench(db, listener.Addr().String())
+	if err != nil {
+		listener.Close()
+		return nil, err
+	}
+	routes := http.NewServeMux()
+	routes.Handle("/api/work/", work)
+	routes.Handle("/mcp", work)
+	routes.Handle("/", handler)
+	httpServer := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second}
 	server := &Server{
 		URL:          "http://" + listener.Addr().String(),
 		DatabasePath: dbPath,

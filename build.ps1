@@ -7,7 +7,7 @@ $outputDir = Join-Path $root "dist"
 
 Push-Location $webDir
 try {
-    pnpm build
+    pnpm.cmd build
     if ($LASTEXITCODE -ne 0) { throw "Frontend build failed." }
 } finally {
     Pop-Location

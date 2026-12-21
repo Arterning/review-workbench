@@ -1,61 +1,315 @@
-import type { ReactNode } from "react"
-import { Navigate, NavLink, Outlet, Route, Routes } from "react-router"
-import { Home, Moon, Settings2, Sun, Zap } from "lucide-react"
-import { useTheme } from "@/components/theme-provider"
-import { HomePage } from "@/pages/home-page"
-import { SettingsPage } from "@/pages/settings-page"
-
+﻿import { useState, useEffect } from "react"
+import {
+  BookOpen,
+  GitBranch,
+  Settings,
+  Plus,
+  RefreshCw,
+  Trash2,
+  PanelsTopLeft,
+} from "lucide-react"
+import { Reader, Code, type Location, type Change } from "./Reader"
+import { useTheme } from "./components/theme-provider"
+import "./work.css"
+type Repo = { ID: number; Path: string }
+type Report = {
+  ID: number
+  RepositoryID: number
+  Title: string
+  Content: string
+  Agent: string
+  Branch: string
+  CreatedAt: string
+  Files: Change[]
+  Base: string
+  Head: string
+}
+type Index = { repos: Repo[]; reviews: Report[] }
+async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown
+): Promise<T> {
+  const res = await fetch("/api/work/" + path, {
+    method,
+    headers: { "X-Workbench": "1", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw Error(await res.text())
+  return res.json()
+}
+const empty = { path: "", start: 0, end: 0 }
 export default function App() {
-  return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<HomePage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  )
-}
-
-function AppShell() {
+  const [data, set] = useState<Index>({ repos: [], reviews: [] })
+  const [repoID, select] = useState(0)
+  const [review, open] = useState(0)
+  const [mode, view] = useState(2)
+  const [doc, show] = useState<Report>()
+  const [loc, focus] = useState<Location>(empty)
+  const [source, toggle] = useState(false)
+  const [error, fail] = useState("")
+  const [refresh, reload] = useState(0)
+  const [config, settings] = useState<{ url: string; token: string }>()
   const { theme, setTheme } = useTheme()
-  const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
-
+  const repo = data.repos.find((r) => r.ID === repoID) || data.repos[0]
+  const id = repo?.ID
+  const reports = data.reviews.filter((r) => r.RepositoryID === id)
+  const file = doc?.Files.find((f) => f.Path === loc.path) || doc?.Files[0]
+  useEffect(() => {
+    let active = true
+    const load = () =>
+      api<Index>("index")
+        .then((d) => {
+          if (active) set(d)
+        })
+        .catch((e) => {
+          if (active) fail(String(e))
+        })
+    void load()
+    const t = setInterval(load, 4000)
+    return () => {
+      active = false
+      clearInterval(t)
+    }
+  }, [refresh])
+  useEffect(() => {
+    if (!id) return
+    let active = true
+    api<Report>(review ? "reviews/" + review : "current/" + id)
+      .then((d) => {
+        if (active) show(d)
+      })
+      .catch((e) => {
+        if (active) fail(String(e))
+      })
+    return () => {
+      active = false
+    }
+  }, [id, review, refresh])
+  function choose(n: number, r = id) {
+    select(r || 0)
+    open(n)
+    view(n ? 0 : 2)
+    focus(empty)
+    toggle(false)
+    fail("")
+    show(undefined)
+    reload((x) => x + 1)
+  }
+  async function add() {
+    const Path = prompt("输入本地 Git 仓库的绝对路径")?.trim()
+    if (!Path) return
+    try {
+      const r = await api<Repo>("repos", "POST", { Path })
+      choose(0, r.ID)
+    } catch (e) {
+      alert(String(e))
+    }
+  }
+  function jump(l: Location) {
+    if (!doc?.Files.some((f) => f.Path === l.path)) {
+      alert("此文件未包含在变更快照中")
+      return
+    }
+    focus(l)
+    view(1)
+    toggle(true)
+  }
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-7 px-5 sm:px-8">
-          <NavLink to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground"><Zap size={17} /></span>
-            Go Quick
-          </NavLink>
-          <nav className="flex h-full items-center gap-1">
-            <NavItem to="/" icon={<Home size={15} />} label="首页" end />
-            <NavItem to="/settings" icon={<Settings2 size={15} />} label="设置" />
-          </nav>
-          <button
-            type="button"
-            onClick={() => setTheme(dark ? "light" : "dark")}
-            aria-label={dark ? "切换到浅色模式" : "切换到深色模式"}
-            title={dark ? "浅色模式" : "深色模式"}
-            className="ml-auto grid size-9 place-items-center rounded-xl border border-border text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
-          >
-            {dark ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-        </div>
+    <div className="work">
+      <header>
+        <PanelsTopLeft color="#7686ff" />
+        <b>Review Workbench</b>
+        <span className="muted">{repo?.Path}</span>
+        <button
+          onClick={() =>
+            api<{ url: string; token: string }>("config")
+              .then(settings)
+              .catch((e) => alert(e))
+          }
+        >
+          <Settings size={16} /> MCP 与主题
+        </button>
       </header>
-      <Outlet />
-      <footer className="mx-auto max-w-6xl px-5 pb-8 pt-3 text-center text-xs text-muted-foreground sm:px-8">
-        Go Quick · Go HTTP API + React + Wails
-      </footer>
+      <div className="body">
+        <nav>
+          <button className="primary" onClick={add}>
+            <Plus size={16} />
+            添加仓库
+          </button>
+          {repo && (
+            <>
+              <small>本地仓库</small>
+              <select value={id} onChange={(e) => choose(0, +e.target.value)}>
+                {data.repos.map((r) => (
+                  <option key={r.ID} value={r.ID}>
+                    {r.Path.split("/").pop()} · {r.ID}
+                  </option>
+                ))}
+              </select>
+              <button
+                className={!review ? "active" : ""}
+                onClick={() => choose(0)}
+              >
+                <GitBranch size={16} />
+                当前变更
+              </button>
+              <small>审查报告 · {reports.length}</small>
+              {reports.map((r) => (
+                <button
+                  key={r.ID}
+                  className={"item " + (review === r.ID ? "active" : "")}
+                  onClick={() => choose(r.ID)}
+                >
+                  {r.Title}
+                  <time>
+                    {new Date(r.CreatedAt).toLocaleString()} ·{" "}
+                    {r.Agent || "Agent"}
+                  </time>
+                </button>
+              ))}
+              {!reports.length && <p>通过 MCP 提交的报告会显示在这里。</p>}
+            </>
+          )}
+        </nav>
+        <main>
+          {error ? (
+            <p>
+              {error} <button onClick={() => choose(review)}>重试</button>
+            </p>
+          ) : !repo ? (
+            <center>
+              <BookOpen size={44} />
+              <h2>从一个本地仓库开始</h2>
+              <p>查看 Git 变更，或连接 Codex 接收代码解读报告。</p>
+              <button className="primary" onClick={add}>
+                添加 Git 仓库
+              </button>
+            </center>
+          ) : !doc ? (
+            <center>正在读取…</center>
+          ) : (
+            <>
+              <header>
+                <div>
+                  <h2>{doc.Title || "当前变更"}</h2>
+                  <time>
+                    {doc.Branch || "HEAD"} · {doc.Files.length} 个文件 ·{" "}
+                    {doc.Base.slice(0, 8)}{" "}
+                    {review
+                      ? " · 提交时快照 " +
+                        (doc.Head.slice(0, 8) || "（未核验工作区版本）")
+                      : " → 工作区"}
+                  </time>
+                </div>
+                {review ? (
+                  <>
+                    {["报告", "报告 + 代码", "Git Diff"].map((m, i) => (
+                      <button
+                        key={m}
+                        className={mode === i ? "active" : ""}
+                        onClick={() => {
+                          view(i)
+                          toggle(i === 1)
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                    <button
+                      title="删除报告"
+                      onClick={async () => {
+                        if (confirm("删除报告及快照？"))
+                          try {
+                            await api("reviews/" + review, "DELETE")
+                            choose(0)
+                          } catch (e) {
+                            alert(e)
+                          }
+                      }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </>
+                ) : (
+                  <button onClick={() => choose(0)}>
+                    <RefreshCw size={15} />
+                    刷新
+                  </button>
+                )}
+              </header>
+              <div className="panes" key={doc.ID}>
+                {mode !== 2 && (
+                  <Reader content={doc.Content} jump={jump} toc={mode === 0} />
+                )}
+                {mode === 2 && (
+                  <aside>
+                    <small>变更文件</small>
+                    {doc.Files.map((f) => (
+                      <button
+                        key={f.Path}
+                        className={f === file ? "active" : ""}
+                        onClick={() => focus({ ...empty, path: f.Path })}
+                      >
+                        <b>{f.Status}</b>
+                        {f.Path}
+                      </button>
+                    ))}
+                  </aside>
+                )}
+                {mode !== 0 &&
+                  (file ? (
+                    <Code
+                      key={file.Path}
+                      file={file}
+                      loc={loc}
+                      source={source}
+                      toggle={() => toggle(!source)}
+                    />
+                  ) : (
+                    <center>没有文件变更</center>
+                  ))}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+      {config && (
+        <dialog open>
+          <header>
+            <b>工作台设置</b>
+            <button onClick={() => settings(undefined)}>关闭</button>
+          </header>
+          <small>外观</small>
+          {(["light", "dark", "system"] as const).map((t, i) => (
+            <button
+              key={t}
+              className={theme === t ? "active" : ""}
+              onClick={() => setTheme(t)}
+            >
+              {["浅色", "深色", "跟随系统"][i]}
+            </button>
+          ))}
+          <small>Codex · config.toml</small>
+          <pre>
+            {'[mcp_servers.review_workbench]\nurl = "' +
+              config.url +
+              '"\nbearer_token_env_var = "REVIEW_WORKBENCH_TOKEN"'}
+          </pre>
+          <p>将令牌保存到上述环境变量，重启 Agent 后调用 submit_review。</p>
+          <button
+            className="primary"
+            onClick={() =>
+              navigator.clipboard
+                .writeText(config.token)
+                .then(() => alert("已复制"))
+                .catch(() => prompt("复制令牌", config.token))
+            }
+          >
+            复制 MCP 令牌
+          </button>
+        </dialog>
+      )}
     </div>
-  )
-}
-
-function NavItem({ to, icon, label, end = false }: { to: string; icon: ReactNode; label: string; end?: boolean }) {
-  return (
-    <NavLink to={to} end={end} className={({ isActive }) => `flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition ${isActive ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"}`}>
-      {icon}{label}
-    </NavLink>
   )
 }

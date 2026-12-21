@@ -10,20 +10,20 @@ import (
 )
 
 func main() {
-	backend, err := appserver.StartEphemeral()
+	backend, err := appserver.Start("127.0.0.1:17890")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer shutdownBackend(backend)
 
 	app := application.New(application.Options{
-		Name:        "Go Quick",
+		Name:        "Review Workbench",
 		Description: "A reusable Go HTTP and Wails application starter",
 		OnShutdown:  func() { shutdownBackend(backend) },
 	})
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main-window",
-		Title:     "Go Quick",
+		Title:     "Review Workbench",
 		URL:       backend.URL,
 		Width:     1280,
 		Height:    820,

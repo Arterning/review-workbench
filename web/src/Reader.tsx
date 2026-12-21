@@ -1,0 +1,230 @@
+﻿import { useEffect, useState, useMemo, type ReactNode } from "react"
+import Markdown from "react-markdown"
+import gfm from "remark-gfm"
+import hljs from "highlight.js/lib/common"
+import { diffLines } from "diff"
+import "highlight.js/styles/github-dark.css"
+
+export type Change = {
+  Path: string
+  Old: string
+  New: string
+  Status: string
+  Warning: string
+}
+export type Location = { path: string; start: number; end: number }
+function Diagram({ source }: { source: string }) {
+  const [svg, set] = useState("")
+  useEffect(() => {
+    let active = true
+    import("mermaid")
+      .then(async ({ default: m }) => {
+        m.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          suppressErrorRendering: true,
+        })
+        const result = await m.render("graph" + crypto.randomUUID(), source)
+        if (active) set(result.svg)
+      })
+      .catch(() => {
+        if (active) set("error")
+      })
+    return () => {
+      active = false
+    }
+  }, [source])
+  return svg && svg !== "error" ? (
+    <img
+      alt="流程图"
+      src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)}
+    />
+  ) : (
+    <code>{source}</code>
+  )
+}
+function colored(source: string, lang: string) {
+  return hljs.getLanguage(lang) ? (
+    <span
+      dangerouslySetInnerHTML={{
+        __html: hljs.highlight(source, { language: lang }).value,
+      }}
+    />
+  ) : (
+    source
+  )
+}
+function label(node: ReactNode): string {
+  if (Array.isArray(node)) return node.map(label).join("")
+  if (node && typeof node === "object" && "props" in node)
+    return label((node.props as { children: ReactNode }).children)
+  return String(node ?? "")
+}
+export function Reader({
+  content,
+  jump,
+  toc,
+}: {
+  content: string
+  jump: (loc: Location) => void
+  toc: boolean
+}) {
+  const [titles, set] = useState<string[]>([])
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      set(
+        Array.from(
+          document.querySelectorAll("article h1,article h2,article h3"),
+          (h) => h.textContent || ""
+        )
+      )
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [content])
+  return (
+    <>
+      <article>
+        <Markdown
+          remarkPlugins={[gfm]}
+          skipHtml
+          components={{
+            img: () => null,
+            a: ({ href = "", children }) => {
+              const m = href.match(
+                /^(?:\.\/)?([^:#]+?)(?:#L(\d+)(?:-L?(\d+))?)?$/
+              )
+              if (!m) return <span>{children}</span>
+              return (
+                <button
+                  className="link"
+                  onClick={() => {
+                    try {
+                      jump({
+                        path: decodeURIComponent(m[1]),
+                        start: Number(m[2] || 1),
+                        end: Number(m[3] || m[2] || 1),
+                      })
+                    } catch {
+                      alert("无法解析文件路径")
+                    }
+                  }}
+                >
+                  {children}
+                </button>
+              )
+            },
+            code: ({ children, className }) => {
+              const lang = className?.replace("language-", "") || ""
+              const source = label(children)
+              return lang === "mermaid" ? (
+                <Diagram source={source} />
+              ) : (
+                <code>{colored(source, lang)}</code>
+              )
+            },
+          }}
+        >
+          {content}
+        </Markdown>
+      </article>
+      {toc && titles.length > 0 && (
+        <aside>
+          <small>本文目录</small>
+          {titles.map((t, i) => (
+            <button
+              key={i}
+              onClick={() =>
+                document
+                  .querySelectorAll("article h1,article h2,article h3")
+                  .item(i)
+                  ?.scrollIntoView()
+              }
+            >
+              {t}
+            </button>
+          ))}
+        </aside>
+      )}
+    </>
+  )
+}
+export function Code({
+  file,
+  loc,
+  source,
+  toggle,
+}: {
+  file: Change
+  loc: Location
+  source: boolean
+  toggle: () => void
+}) {
+  const rows = useMemo(() => {
+    let a = 1,
+      b = 1
+    const result: {
+      left: number
+      right: number
+      sign: string
+      text: string
+    }[] = []
+    const chunks = source
+      ? [
+          {
+            value: file.Status === "D" ? file.Old : file.New,
+            added: false,
+            removed: false,
+          },
+        ]
+      : diffLines(file.Old, file.New, { timeout: 500 })
+    if (!chunks) return null
+    for (const c of chunks) {
+      if (!c.value) continue
+      for (const text of c.value.replace(/\n$/, "").split("\n")) {
+        result.push({
+          left: c.added ? 0 : a++,
+          right: c.removed ? 0 : b++,
+          sign: c.added ? "+" : c.removed ? "-" : " ",
+          text,
+        })
+      }
+    }
+    return result
+  }, [file, source])
+  useEffect(() => {
+    document.querySelector(".hit")?.scrollIntoView({ block: "center" })
+  }, [loc, source])
+  const lang = file.Path.split(".").pop() || ""
+  return (
+    <section className="code">
+      <header>
+        <strong>{file.Path}</strong>
+        <button onClick={toggle}>{source ? "查看 Diff" : "查看源码"}</button>
+      </header>
+      {file.Warning ||
+        (!rows ? (
+          "差异过大，请切换源码"
+        ) : (
+          <div className="lines">
+            {rows.map((r, i) => (
+              <div
+                key={i}
+                className={
+                  (r.sign === "+" ? "add" : r.sign === "-" ? "del" : "") +
+                  (loc.path === file.Path &&
+                  r.right >= loc.start &&
+                  r.right <= loc.end
+                    ? " hit"
+                    : "")
+                }
+              >
+                <i>{source ? "" : r.left || ""}</i>
+                <i>{r.right || ""}</i>
+                {r.sign} {colored(r.text, lang)}
+              </div>
+            ))}
+          </div>
+        ))}
+    </section>
+  )
+}

@@ -1,4 +1,9 @@
-# Go Quick
+# Review Workbench
+
+[使用说明与 MCP 配置](WORKBENCH.md)
+
+## Original starter notes
+
 
 Go Quick is a small starter for applications that share one Go HTTP API and React frontend across two runtimes:
 
