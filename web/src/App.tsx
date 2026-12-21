@@ -39,6 +39,12 @@ async function api<T>(
   return res.json()
 }
 const empty = { path: "", start: 0, end: 0 }
+function codexConfig(url: string, token: string) {
+  return `[mcp_servers.review_workbench]
+url = "${url}"
+http_headers = { Authorization = "Bearer ${token}" }`
+}
+
 export default function App() {
   const [data, set] = useState<Index>({ repos: [], reviews: [] })
   const [repoID, select] = useState(0)
@@ -291,22 +297,22 @@ export default function App() {
             </button>
           ))}
           <small>Codex · config.toml</small>
-          <pre>
-            {'[mcp_servers.review_workbench]\nurl = "' +
-              config.url +
-              '"\nbearer_token_env_var = "REVIEW_WORKBENCH_TOKEN"'}
-          </pre>
-          <p>将令牌保存到上述环境变量，重启 Agent 后调用 submit_review。</p>
+          <pre>{codexConfig(config.url, "••••••••")}</pre>
+          <p>令牌首次启动时自动生成并保存。复制完整配置，替换同名配置段后重启 Codex。</p>
+          <p>复制内容包含明文令牌，请勿分享。后续启动无需重新配置。</p>
           <button
             className="primary"
-            onClick={() =>
-              navigator.clipboard
-                .writeText(config.token)
-                .then(() => alert("已复制"))
-                .catch(() => prompt("复制令牌", config.token))
-            }
+            onClick={async () => {
+              const text = codexConfig(config.url, config.token)
+              try {
+                await navigator.clipboard.writeText(text)
+                alert("已复制完整 Codex 配置")
+              } catch {
+                prompt("请手动复制完整配置（包含令牌）", text)
+              }
+            }}
           >
-            复制 MCP 令牌
+            复制完整 Codex 配置
           </button>
         </dialog>
       )}
