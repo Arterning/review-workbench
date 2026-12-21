@@ -71,6 +71,17 @@ func TestReview(t *testing.T) {
 	var repo Repository
 	body, _ := json.Marshal(Repository{Path: dir})
 	do("POST", "repos", string(body), &repo)
+	var modelSettings AIModelSettings
+	do("GET", "model-settings", "", &modelSettings)
+	if modelSettings.Model != "" {
+		t.Fatal("unexpected initial model")
+	}
+	do("PUT", "model-settings", `{"baseURL":"http://localhost:1234/v1/","model":"local-model","apiKey":"test-key"}`, &modelSettings)
+	var persisted AIModelSettings
+	do("GET", "model-settings", "", &persisted)
+	if persisted.BaseURL != "http://localhost:1234/v1" || persisted.Model != "local-model" || persisted.APIKey != "test-key" {
+		t.Fatal("model settings were not persisted")
+	}
 	t.Run("history", func(t *testing.T) {
 		run("branch", "browse-test")
 		var branches struct{ Refs []string }

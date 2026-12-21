@@ -369,3 +369,91 @@ time {
   min-width: 0;
   flex: 1;
 }
+.settingsPage > nav {
+  flex: 0 0 225px;
+}
+.work .settingsContent {
+  overflow: auto;
+  padding: 40px clamp(24px, 5vw, 72px);
+}
+.settingsSection {
+  width: 100%;
+  max-width: 760px;
+}
+.settingsSection h1 {
+  font-size: 26px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.settingsSection > p {
+  color: var(--muted-foreground);
+  margin-bottom: 24px;
+}
+.settingsCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  background: var(--card);
+}
+.settingsCard h2 {
+  margin-bottom: 16px;
+}
+.settingsCard label {
+  display: block;
+  font-weight: 550;
+  margin: 16px 0 6px;
+}
+.settingsCard input,
+.settingsCard select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: var(--background);
+  margin: 8px 0 0;
+  font-weight: 400;
+}
+.settingsCard .secretInput {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.settingsCard .secretInput button {
+  margin-top: 8px;
+}
+.settingsCard .fieldHint {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-top: 6px;
+}
+.settingsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.settingsActions button {
+  border: 1px solid var(--border);
+}
+.settingsPage button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.settingsCard pre {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.settingsCard > p {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.settingsError {
+  color: #dc2626;
+}
+.settingsNotice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #16a34a;
+}

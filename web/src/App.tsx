@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import {
   BookOpen,
   GitBranch,
@@ -9,7 +9,7 @@ import {
   PanelsTopLeft,
 } from "lucide-react"
 import { Reader, Code, type Location, type Change } from "./Reader"
-import { useTheme } from "./components/theme-provider"
+import { WorkbenchSettings } from "./WorkbenchSettings"
 import "./work.css"
 import { History } from "./History"
 type Repo = { ID: number; Path: string }
@@ -40,11 +40,6 @@ async function api<T>(
   return res.json()
 }
 const empty = { path: "", start: 0, end: 0 }
-function codexConfig(url: string, token: string) {
-  return `[mcp_servers.review_workbench]
-url = "${url}"
-http_headers = { Authorization = "Bearer ${token}" }`
-}
 
 export default function App() {
   const [git, setGit] = useState(false)
@@ -59,8 +54,7 @@ export default function App() {
   const [source, toggle] = useState(false)
   const [error, fail] = useState("")
   const [refresh, reload] = useState(0)
-  const [config, settings] = useState<{ url: string; token: string }>()
-  const { theme, setTheme } = useTheme()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const repo = data.repos.find((r) => r.ID === repoID) || data.repos[0]
   const id = repo?.ID
   const reports = data.reviews.filter((r) => r.RepositoryID === id)
@@ -128,7 +122,7 @@ export default function App() {
   }
   return (
     <div className="work">
-      <header>
+      <header hidden={settingsOpen}>
         <PanelsTopLeft color="#7686ff" />
         <b>Review Workbench</b>
         <button className={!git ? "active" : ""} onClick={() => setGit(false)}>
@@ -145,18 +139,12 @@ export default function App() {
           Git
         </button>
         <span className="muted">{repo?.Path}</span>
-        <button
-          onClick={() =>
-            api<{ url: string; token: string }>("config")
-              .then(settings)
-              .catch((e) => alert(e))
-          }
-        >
-          <Settings size={16} /> MCP 与主题
+        <button onClick={() => setSettingsOpen(true)}>
+          <Settings size={16} /> 设置
         </button>
       </header>
       {id && target !== undefined && (
-        <div className="historyWrap" hidden={!git}>
+        <div className="historyWrap" hidden={!git || settingsOpen}>
           <History
             key={id + ":" + navigation}
             id={id}
@@ -182,7 +170,7 @@ export default function App() {
           />
         </div>
       )}
-      <div className="body" hidden={git}>
+      <div className="body" hidden={git || settingsOpen}>
         <nav>
           <button className="primary" onClick={add}>
             <Plus size={16} />
@@ -338,44 +326,8 @@ export default function App() {
           )}
         </main>
       </div>
-      {config && (
-        <dialog open>
-          <header>
-            <b>工作台设置</b>
-            <button onClick={() => settings(undefined)}>关闭</button>
-          </header>
-          <small>外观</small>
-          {(["light", "dark", "system"] as const).map((t, i) => (
-            <button
-              key={t}
-              className={theme === t ? "active" : ""}
-              onClick={() => setTheme(t)}
-            >
-              {["浅色", "深色", "跟随系统"][i]}
-            </button>
-          ))}
-          <small>Codex · config.toml</small>
-          <pre>{codexConfig(config.url, "••••••••")}</pre>
-          <p>
-            令牌首次启动时自动生成并保存。复制完整配置，替换同名配置段后重启
-            Codex。
-          </p>
-          <p>复制内容包含明文令牌，请勿分享。后续启动无需重新配置。</p>
-          <button
-            className="primary"
-            onClick={async () => {
-              const text = codexConfig(config.url, config.token)
-              try {
-                await navigator.clipboard.writeText(text)
-                alert("已复制完整 Codex 配置")
-              } catch {
-                prompt("请手动复制完整配置（包含令牌）", text)
-              }
-            }}
-          >
-            复制完整 Codex 配置
-          </button>
-        </dialog>
+      {settingsOpen && (
+        <WorkbenchSettings back={() => setSettingsOpen(false)} />
       )}
     </div>
   )
