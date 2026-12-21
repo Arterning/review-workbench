@@ -11,6 +11,7 @@ import {
 import { Reader, Code, type Location, type Change } from "./Reader"
 import { useTheme } from "./components/theme-provider"
 import "./work.css"
+import { History } from "./History"
 type Repo = { ID: number; Path: string }
 type Report = {
   ID: number
@@ -46,6 +47,9 @@ http_headers = { Authorization = "Bearer ${token}" }`
 }
 
 export default function App() {
+  const [git, setGit] = useState(false)
+  const [target, setTarget] = useState<string>()
+  const [navigation, navigate] = useState(0)
   const [data, set] = useState<Index>({ repos: [], reviews: [] })
   const [repoID, select] = useState(0)
   const [review, open] = useState(0)
@@ -93,6 +97,7 @@ export default function App() {
     }
   }, [id, review, refresh])
   function choose(n: number, r = id) {
+    if (r !== id) setTarget(git ? "" : undefined)
     select(r || 0)
     open(n)
     view(n ? 0 : 2)
@@ -126,6 +131,19 @@ export default function App() {
       <header>
         <PanelsTopLeft color="#7686ff" />
         <b>Review Workbench</b>
+        <button className={!git ? "active" : ""} onClick={() => setGit(false)}>
+          Review
+        </button>
+        <button
+          disabled={!repo}
+          className={git ? "active" : ""}
+          onClick={() => {
+            setTarget((t) => t ?? "")
+            setGit(true)
+          }}
+        >
+          Git
+        </button>
         <span className="muted">{repo?.Path}</span>
         <button
           onClick={() =>
@@ -137,7 +155,34 @@ export default function App() {
           <Settings size={16} /> MCP 与主题
         </button>
       </header>
-      <div className="body">
+      {id && target !== undefined && (
+        <div className="historyWrap" hidden={!git}>
+          <History
+            key={id + ":" + navigation}
+            id={id}
+            reports={reports}
+            target={target}
+            read={(n) => {
+              setGit(false)
+              choose(n)
+            }}
+            selector={
+              <select
+                aria-label="本地仓库"
+                value={id}
+                onChange={(e) => choose(0, +e.target.value)}
+              >
+                {data.repos.map((r) => (
+                  <option key={r.ID} value={r.ID}>
+                    {r.Path.split("/").pop()} · {r.ID}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        </div>
+      )}
+      <div className="body" hidden={git}>
         <nav>
           <button className="primary" onClick={add}>
             <Plus size={16} />
@@ -208,6 +253,19 @@ export default function App() {
                       : " → 工作区"}
                   </time>
                 </div>
+                {doc.Head && (
+                  <button
+                    title="查看目标提交"
+                    onClick={() => {
+                      setTarget(doc.Head)
+                      navigate((n) => n + 1)
+                      setGit(true)
+                    }}
+                  >
+                    <GitBranch size={14} />
+                    {doc.Head.slice(0, 8)}
+                  </button>
+                )}
                 {review ? (
                   <>
                     {["报告", "报告 + 代码", "Git Diff"].map((m, i) => (
@@ -298,7 +356,10 @@ export default function App() {
           ))}
           <small>Codex · config.toml</small>
           <pre>{codexConfig(config.url, "••••••••")}</pre>
-          <p>令牌首次启动时自动生成并保存。复制完整配置，替换同名配置段后重启 Codex。</p>
+          <p>
+            令牌首次启动时自动生成并保存。复制完整配置，替换同名配置段后重启
+            Codex。
+          </p>
           <p>复制内容包含明文令牌，请勿分享。后续启动无需重新配置。</p>
           <button
             className="primary"

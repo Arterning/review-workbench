@@ -64,6 +64,7 @@ func Workbench(db *gorm.DB, address string) (http.Handler, error) {
 	})
 	transport := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 	mux := http.NewServeMux()
+	historyRoutes(mux, db)
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key.Token {
 			http.Error(w, "unauthorized", 401)

@@ -142,8 +142,7 @@ func snapshot(ctx context.Context, repo Repository, r *Review) error {
 		if f.Status == "" {
 			f.Status = "A"
 		}
-		name := strings.ToLower(filepath.Base(p))
-		if strings.HasPrefix(name, ".env") || strings.HasSuffix(name, ".pem") || strings.HasSuffix(name, ".key") || strings.HasPrefix(name, "id_rsa") {
+		if sensitive(p) {
 			f.Warning = "敏感文件已跳过"
 		} else {
 			var old string

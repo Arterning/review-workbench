@@ -71,6 +71,33 @@ func TestReview(t *testing.T) {
 	var repo Repository
 	body, _ := json.Marshal(Repository{Path: dir})
 	do("POST", "repos", string(body), &repo)
+	t.Run("history", func(t *testing.T) {
+		run("branch", "browse-test")
+		var branches struct{ Refs []string }
+		do("GET", "git/1/branches", "", &branches)
+		if len(branches.Refs) < 2 {
+			t.Fatal(branches)
+		}
+		var logs page
+		do("GET", "git/1/log?ref=refs/heads/browse-test&skip=0", "", &logs)
+		if len(logs.Items) != 1 || logs.More {
+			t.Fatal(logs)
+		}
+		sha := logs.Items[0].SHA
+		var details struct{ Files []historyPath }
+		do("GET", "git/1/commit?sha="+sha, "", &details)
+		if len(details.Files) != 1 || details.Files[0].Status != "A" {
+			t.Fatal(details)
+		}
+		var file File
+		do("GET", "git/1/file?sha="+sha+"&path=app.go", "", &file)
+		if file.Old != "" || file.New != "before" {
+			t.Fatal(file)
+		}
+		if branch, _ := git(ctx, dir, "branch", "--show-current"); strings.TrimSpace(branch) == "browse-test" {
+			t.Fatal("unexpected checkout")
+		}
+	})
 	var key Credential
 	db.First(&key)
 	c := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -98,5 +125,22 @@ func TestReview(t *testing.T) {
 	db.Model(&Review{}).Count(&count)
 	if !ok || count != 0 {
 		t.Fatal(count)
+	}
+	run("add", ".")
+	run("-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", "commit", "-m", "second")
+	var logs page
+	do("GET", "git/1/log?skip=0", "", &logs)
+	if len(logs.Items) != 2 {
+		t.Fatal(logs)
+	}
+	var f File
+	do("GET", "git/1/file?sha="+logs.Items[0].SHA+"&path=app.go", "", &f)
+	if f.Old != "before" || f.New != "later" {
+		t.Fatal(f)
+	}
+	var next page
+	do("GET", "git/1/log?skip=1", "", &next)
+	if len(next.Items) != 1 || next.Items[0].SHA != logs.Items[1].SHA {
+		t.Fatal(next)
 	}
 }
