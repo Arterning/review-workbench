@@ -287,7 +287,8 @@ export function Code({
               >
                 <i>{source ? "" : r.left || ""}</i>
                 <i>{r.right || ""}</i>
-                {r.sign} {colored(r.text, lang)}
+                <span>{r.sign}</span>
+                <span>{colored(r.text, lang)}</span>
               </div>
             ))}
           </div>

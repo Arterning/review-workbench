@@ -42,6 +42,7 @@
 }
 .body,
 .panes {
+  min-width: 0;
   align-items: stretch;
   flex: 1;
   min-height: 0;
@@ -174,6 +175,8 @@ time {
 }
 .work pre,
 .work article pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: #171c27;
   color: #dce3f1;
   padding: 16px;
@@ -190,6 +193,8 @@ time {
   color: #dce3f1;
 }
 .code header {
+  flex: none;
+  flex-wrap: wrap;
   border-color: #303644;
   overflow-wrap: anywhere;
 }
@@ -202,6 +207,7 @@ time {
   margin-bottom: 10px;
 }
 .diffNav {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -232,14 +238,24 @@ time {
   background: #333a48;
 }
 .lines {
-  overflow: auto;
+  overflow-y: auto;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   font:
     13px/23px Consolas,
     monospace;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   tab-size: 4;
   display: grid;
   align-content: start;
+}
+.lines > div {
+  display: grid;
+  grid-template-columns: 55px 55px 2ch minmax(0, 1fr);
+}
+.lines > div > span:last-child {
+  white-space: break-spaces;
 }
 .lines i {
   display: inline-block;
@@ -295,6 +311,7 @@ time {
   display: none;
 }
 .historyWrap {
+  min-width: 0;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -340,4 +357,15 @@ time {
 }
 .history main > header > div {
   width: 100%;
+}
+.work main > header {
+  flex-wrap: wrap;
+}
+.work main > header > div:first-child {
+  flex: 1 1 180px;
+  overflow-wrap: anywhere;
+}
+.work .logRow .item {
+  min-width: 0;
+  flex: 1;
 }
