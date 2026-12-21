@@ -1,5 +1,7 @@
 ﻿import { useEffect, useState, useMemo, type ReactNode } from "react"
 import Markdown from "react-markdown"
+import { useRef, type RefObject } from "react"
+import { ArrowUp, ArrowDown } from "lucide-react"
 import gfm from "remark-gfm"
 import hljs from "highlight.js/lib/common"
 import { diffLines } from "diff"
@@ -148,6 +150,60 @@ export function Reader({
     </>
   )
 }
+function DiffNavigation({
+  lines,
+  starts,
+}: {
+  lines: RefObject<HTMLDivElement | null>
+  starts: number[]
+}) {
+  const [index, setIndex] = useState(-1)
+  function jump(direction: number) {
+    const container = lines.current
+    if (!container || !starts.length) return
+    const next =
+      index < 0
+        ? direction > 0
+          ? 0
+          : starts.length - 1
+        : (index + direction + starts.length) % starts.length
+    const row = container.children[starts[next]]
+    container
+      .querySelector(".selectedChange")
+      ?.classList.remove("selectedChange")
+    row.classList.add("selectedChange")
+    container.scrollBy(
+      0,
+      row.getBoundingClientRect().top -
+        container.getBoundingClientRect().top -
+        60
+    )
+    setIndex(next)
+  }
+  return (
+    <div className="diffNav">
+      <button
+        disabled={!starts.length}
+        aria-label="上一处变更"
+        title="上一处变更"
+        onClick={() => jump(-1)}
+      >
+        <ArrowUp size={16} />
+      </button>
+      <span aria-live="polite">
+        {index + 1} / {starts.length}
+      </span>
+      <button
+        disabled={!starts.length}
+        aria-label="下一处变更"
+        title="下一处变更"
+        onClick={() => jump(1)}
+      >
+        <ArrowDown size={16} />
+      </button>
+    </div>
+  )
+}
 export function Code({
   file,
   loc,
@@ -191,21 +247,32 @@ export function Code({
     }
     return result
   }, [file, source])
+  const lines = useRef<HTMLDivElement>(null)
+  const starts = useMemo(
+    () =>
+      rows?.flatMap((row, i) =>
+        row.sign !== " " && (!i || rows[i - 1].sign === " ") ? [i] : []
+      ) ?? [],
+    [rows]
+  )
   useEffect(() => {
-    document.querySelector(".hit")?.scrollIntoView({ block: "center" })
+    lines.current?.querySelector(".hit")?.scrollIntoView({ block: "center" })
   }, [loc, source])
   const lang = file.Path.split(".").pop() || ""
   return (
     <section className="code">
       <header>
-        <strong>{file.Path}</strong>
+        <strong title={file.Path}>{file.Path}</strong>
+        {!source && rows && !file.Warning && (
+          <DiffNavigation lines={lines} starts={starts} />
+        )}
         <button onClick={toggle}>{source ? "查看 Diff" : "查看源码"}</button>
       </header>
       {file.Warning ||
         (!rows ? (
           "差异过大，请切换源码"
         ) : (
-          <div className="lines">
+          <div className="lines" ref={lines} key={String(source)}>
             {rows.map((r, i) => (
               <div
                 key={i}

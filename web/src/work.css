@@ -193,6 +193,41 @@ time {
   border-color: #303644;
   overflow-wrap: anywhere;
 }
+.historySearch {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.diffNav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.work .diffNav button {
+  padding: 6px;
+}
+.diffNav button:disabled {
+  opacity: 0.35;
+}
+.code header strong {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+}
+.lines .selectedChange {
+  box-shadow:
+    inset 4px 0 #f8c660,
+    inset 0 1px #f8c660;
+}
 .code button:hover {
   background: #333a48;
 }

@@ -51,6 +51,12 @@ export function History(props: Props) {
   const [version, bump] = useState(0)
   const [branch, setBranch] = useState(props.target)
   const [sha, select] = useState(props.target)
+  const [input, typeQuery] = useState("")
+  const [query, search] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => search(input.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [input])
   const base = "git/" + props.id + "/"
   const { value, error } = useData<{ current: string; refs: string[] }>(
     base + "branches?v=" + version
@@ -92,8 +98,20 @@ export function History(props: Props) {
           工作区变更 · {value?.current || "HEAD"}
         </button>
         <small>提交历史</small>
+        <input
+          type="search"
+          className="historySearch"
+          aria-label="搜索提交信息、作者或 SHA 前缀"
+          placeholder="提交信息、作者或 SHA"
+          value={input}
+          onChange={(e) => typeQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") typeQuery("")
+          }}
+        />
         <Log
-          key={branch + version}
+          key={JSON.stringify([branch, version, query])}
+          query={query}
           base={base}
           branch={branch}
           select={select}
@@ -114,6 +132,7 @@ export function History(props: Props) {
   )
 }
 function Log({
+  query,
   base,
   branch,
   select,
@@ -121,6 +140,7 @@ function Log({
   reports,
   read,
 }: Props & {
+  query: string
   base: string
   branch: string
   select: (sha: string) => void
@@ -136,15 +156,17 @@ function Log({
     if (!button || !more || items.length === skip) return
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting))
-        page({ skip: items.length, ref: items[0].SHA })
+        page({ skip: items.length, ref: query ? branch : items[0].SHA })
     })
     observer.observe(button)
     return () => observer.disconnect()
-  }, [items, skip, more])
+  }, [items, skip, more, query, branch])
   useEffect(() => {
     const ac = new AbortController()
     load<Page>(
-      base + "log?" + new URLSearchParams({ ref, skip: String(skip) }),
+      base +
+        "log?" +
+        new URLSearchParams({ ref, skip: String(skip), q: query }),
       ac.signal
     )
       .then((d) => {
@@ -156,7 +178,7 @@ function Log({
         if (!ac.signal.aborted) fail(String(e))
       })
     return () => ac.abort()
-  }, [base, ref, skip])
+  }, [base, ref, skip, query])
   return (
     <>
       {items.map((c) => {
@@ -188,12 +210,19 @@ function Log({
       })}
       {error ||
         (!more && !items.length
-          ? "暂无提交"
+          ? query
+            ? "没有匹配的提交"
+            : "暂无提交"
           : more && (
               <button
                 ref={sentinel}
                 disabled={items.length === skip}
-                onClick={() => page({ skip: items.length, ref: items[0].SHA })}
+                onClick={() =>
+                  page({
+                    skip: items.length,
+                    ref: query ? branch : items[0].SHA,
+                  })
+                }
               >
                 {items.length === skip ? "加载中…" : "加载更多"}
               </button>

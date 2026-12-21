@@ -139,6 +139,18 @@ func TestReview(t *testing.T) {
 		t.Fatal(f)
 	}
 	var next page
+	for query, want := range map[string]int{"SECOND": 1, "test": 2, logs.Items[1].SHA[:10]: 1, "no-match": 0, ".*": 0, "test&skipUnused=0": 2} {
+		var results page
+		do("GET", "git/1/log?skip=0&q="+query, "", &results)
+		if len(results.Items) != want {
+			t.Errorf("query %s: %+v", query, results)
+		}
+	}
+	var filtered page
+	do("GET", "git/1/log?skip=1&q=test", "", &filtered)
+	if len(filtered.Items) != 1 || filtered.Items[0].SHA != logs.Items[1].SHA {
+		t.Fatal(filtered)
+	}
 	do("GET", "git/1/log?skip=1", "", &next)
 	if len(next.Items) != 1 || next.Items[0].SHA != logs.Items[1].SHA {
 		t.Fatal(next)

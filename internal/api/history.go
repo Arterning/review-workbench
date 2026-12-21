@@ -1,10 +1,13 @@
 package api
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"gorm.io/gorm"
 	"net/http"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -66,6 +69,9 @@ func history(ctx context.Context, dir string, r *http.Request) (any, error) {
 			if _, e := run("check-ref-format", ref); e != nil {
 				return nil, invalid
 			}
+		}
+		if query := strings.ToLower(strings.TrimSpace(q.Get("q"))); query != "" {
+			return searchLog(ctx, dir, ref, query, skip)
 		}
 		out, e := run("log", "--no-show-signature", "--decorate=short", "-z", format, "--max-count=51", "--skip="+strconv.FormatUint(skip, 10), ref, "--")
 		if e != nil {
@@ -144,6 +150,60 @@ func history(ctx context.Context, dir string, r *http.Request) (any, error) {
 		}
 	}
 	return nil, invalid
+}
+
+// Stream the full message, but only send matching commit summaries to the UI.
+func searchLog(ctx context.Context, dir, ref, query string, skip uint64) (page, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "--no-show-signature", "--decorate=short", "-z", format+"%x00%B", ref, "--")
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return page{}, err
+	}
+	if err = cmd.Start(); err != nil {
+		return page{}, err
+	}
+	scan := bufio.NewScanner(pipe)
+	scan.Buffer(nil, 8<<20)
+	scan.Split(func(data []byte, eof bool) (int, []byte, error) {
+		if i := bytes.IndexByte(data, 0); i >= 0 {
+			return i + 1, data[:i], nil
+		}
+		return 0, nil, nil
+	})
+	var result page
+	var fields [7]string
+	n := 0
+	for scan.Scan() {
+		fields[n] = scan.Text()
+		n++
+		if n != len(fields) {
+			continue
+		}
+		n = 0
+		if !strings.HasPrefix(fields[0], query) && !strings.Contains(strings.ToLower(fields[2]), query) && !strings.Contains(strings.ToLower(fields[6]), query) {
+			continue
+		}
+		if skip > 0 {
+			skip--
+			continue
+		}
+		if len(result.Items) == 50 {
+			result.More = true
+			cancel()
+			_ = cmd.Wait()
+			return result, nil
+		}
+		result.Items = append(result.Items, commitInfo{fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]})
+	}
+	if scan.Err() != nil {
+		cancel()
+	}
+	if err = cmd.Wait(); err != nil || n != 0 || scan.Err() != nil {
+		return page{}, errors.New("无法搜索该分支，请检查提交历史或刷新重试")
+	}
+	return result, nil
 }
 
 type page struct {
