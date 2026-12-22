@@ -68,6 +68,7 @@ func Workbench(db *gorm.DB, address string) (http.Handler, error) {
 	commitRoutes(mux, db)
 	modelSettingsRoutes(mux, db)
 	codeBrowserRoutes(mux, db)
+	terminalRoutes(mux, db, terminalShell)
 	chatRoutes(mux, db)
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key.Token {

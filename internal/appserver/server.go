@@ -24,6 +24,7 @@ type Server struct {
 	db           *gorm.DB
 	closeOnce    sync.Once
 	closeErr     error
+	cancel       context.CancelFunc
 }
 
 func Start(address string) (*Server, error) {
@@ -64,13 +65,15 @@ func serve(listener net.Listener, db *gorm.DB, dbPath string) (*Server, error) {
 	routes.Handle("/api/work/", work)
 	routes.Handle("/mcp", work)
 	routes.Handle("/", handler)
-	httpServer := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second}
+	serverContext, cancel := context.WithCancel(context.Background())
+	httpServer := &http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second, BaseContext: func(net.Listener) context.Context { return serverContext }}
 	server := &Server{
 		URL:          "http://" + listener.Addr().String(),
 		DatabasePath: dbPath,
 		server:       httpServer,
 		Errors:       make(chan error, 1),
 		db:           db,
+		cancel:       cancel,
 	}
 	go func() {
 		server.Errors <- httpServer.Serve(listener)
@@ -81,6 +84,7 @@ func serve(listener net.Listener, db *gorm.DB, dbPath string) (*Server, error) {
 
 func (s *Server) Close(ctx context.Context) error {
 	s.closeOnce.Do(func() {
+		s.cancel()
 		s.closeErr = s.server.Shutdown(ctx)
 		if err := closeDB(s.db); s.closeErr == nil {
 			s.closeErr = err

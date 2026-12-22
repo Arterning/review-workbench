@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, useRef, type ReactNode } from "react"
 import { ChevronRight, File, Folder, FolderOpen, RefreshCw } from "lucide-react"
 import { colored, type Location } from "./Reader"
 import { CodeChat, type CodeSelection } from "./CodeChat"
+import { RepositoryTerminal } from "./RepositoryTerminal"
+import { Terminal as TerminalIcon } from "lucide-react"
 import { Bot } from "lucide-react"
 
 type Node = { name: string; path: string; children?: Map<string, Node> }
@@ -80,10 +82,33 @@ function Tree({
 export function CodeBrowser({
   id,
   selector,
+  visible,
 }: {
   id: number
   selector: ReactNode
+  visible: boolean
 }) {
+  const [terminalVisible, showTerminal] = useState(false)
+  const [terminalMounted, mountTerminal] = useState(false)
+  const [newTerminal, requestTerminal] = useState(0)
+  useEffect(() => {
+    if (!visible) return
+    function shortcut(e: KeyboardEvent) {
+      if (!e.ctrlKey || e.altKey || e.code !== "Backquote" || e.repeat) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.shiftKey) {
+        if (terminalMounted) requestTerminal((n) => n + 1)
+        mountTerminal(true)
+        showTerminal(true)
+      } else {
+        mountTerminal(true)
+        showTerminal((open) => !open)
+      }
+    }
+    window.addEventListener("keydown", shortcut, true)
+    return () => window.removeEventListener("keydown", shortcut, true)
+  }, [visible, terminalMounted])
   const [version, bump] = useState(0)
   const [paths, setPaths] = useState<string[]>()
   const [treeError, failTree] = useState("")
@@ -218,115 +243,138 @@ export function CodeBrowser({
     setSelection(undefined)
   }
   return (
-    <div className="body codeBrowser">
-      <nav>
-        {selector}
-        <div className="treeHeader">
-          <small>文件树</small>
-          <button title="刷新文件树及源码" onClick={() => bump((v) => v + 1)}>
-            <RefreshCw size={15} />
-          </button>
-        </div>
-        {treeError ||
-          (!paths ? (
-            "正在读取…"
-          ) : !paths.length ? (
-            "暂无文件"
-          ) : (
-            <Tree
-              nodes={nodes}
-              depth={0}
-              selected={selected}
-              expanded={expanded}
-              select={(path) => {
-                select(path)
-                setSelection(undefined)
-                setLocation(undefined)
-              }}
-              toggle={(path) =>
-                setExpanded((old) => {
-                  const next = new Set(old)
-                  if (next.has(path)) next.delete(path)
-                  else next.add(path)
-                  return next
-                })
-              }
-            />
-          ))}
-      </nav>
-      <section className="code">
-        <header>
-          <strong title={selected}>{selected || "源码查看"}</strong>
-          <span className="readOnly">只读</span>
-          <button
-            title="AI 代码助手"
-            onClick={() => (chatOpen ? openChat(false) : ask())}
-          >
-            <Bot size={17} />
-            <span>AI</span>
-          </button>
-        </header>
-        {selection?.path === selected && (
-          <div className="selectionToolbar">
-            <small>
-              {selection.start}-{selection.end} 行
-            </small>
-            <button onClick={() => ask()}>向 AI 提问</button>
-            <button onClick={() => ask(true)}>解释代码</button>
-            <button
-              onClick={() => navigator.clipboard.writeText(selection.selection)}
-            >
-              复制
+    <div className="codeWorkspace">
+      <div className="body codeBrowser">
+        <nav>
+          {selector}
+          <div className="treeHeader">
+            <small>文件树</small>
+            <button title="刷新文件树及源码" onClick={() => bump((v) => v + 1)}>
+              <RefreshCw size={15} />
             </button>
           </div>
-        )}
-        {!selected ? (
-          <center>选择文件查看源码</center>
-        ) : !active ? (
-          <center>正在读取文件…</center>
-        ) : active.error ? (
-          <center>{active.error}</center>
-        ) : (
-          <div
-            className="sourceLines"
-            ref={sourceRef}
-            key={selected + version}
-            onMouseUp={capture}
-            onKeyUp={capture}
-          >
-            {lines?.map((line, i) => (
-              <div
-                key={i}
-                data-line={i + 1}
-                className={
-                  location?.path === selected &&
-                  i + 1 >= location.start &&
-                  i + 1 <= location.end
-                    ? "sourceHit"
-                    : ""
+          {treeError ||
+            (!paths ? (
+              "正在读取…"
+            ) : !paths.length ? (
+              "暂无文件"
+            ) : (
+              <Tree
+                nodes={nodes}
+                depth={0}
+                selected={selected}
+                expanded={expanded}
+                select={(path) => {
+                  select(path)
+                  setSelection(undefined)
+                  setLocation(undefined)
+                }}
+                toggle={(path) =>
+                  setExpanded((old) => {
+                    const next = new Set(old)
+                    if (next.has(path)) next.delete(path)
+                    else next.add(path)
+                    return next
+                  })
+                }
+              />
+            ))}
+        </nav>
+        <section className="code">
+          <header>
+            <strong title={selected}>{selected || "源码查看"}</strong>
+            <span className="readOnly">只读</span>
+            <button
+              className={terminalVisible ? "active" : ""}
+              title="终端 (Ctrl+`)"
+              onClick={() => {
+                mountTerminal(true)
+                showTerminal((v) => !v)
+              }}
+            >
+              <TerminalIcon size={17} />
+              <span>终端</span>
+            </button>
+            <button
+              title="AI 代码助手"
+              onClick={() => (chatOpen ? openChat(false) : ask())}
+            >
+              <Bot size={17} />
+              <span>AI</span>
+            </button>
+          </header>
+          {selection?.path === selected && (
+            <div className="selectionToolbar">
+              <small>
+                {selection.start}-{selection.end} 行
+              </small>
+              <button onClick={() => ask()}>向 AI 提问</button>
+              <button onClick={() => ask(true)}>解释代码</button>
+              <button
+                onClick={() =>
+                  navigator.clipboard.writeText(selection.selection)
                 }
               >
-                <i>{i + 1}</i>
-                <span>{colored(line, selected.split(".").pop() || "")}</span>
-              </div>
-            ))}
+                复制
+              </button>
+            </div>
+          )}
+          {!selected ? (
+            <center>选择文件查看源码</center>
+          ) : !active ? (
+            <center>正在读取文件…</center>
+          ) : active.error ? (
+            <center>{active.error}</center>
+          ) : (
+            <div
+              className="sourceLines"
+              ref={sourceRef}
+              key={selected + version}
+              onMouseUp={capture}
+              onKeyUp={capture}
+            >
+              {lines?.map((line, i) => (
+                <div
+                  key={i}
+                  data-line={i + 1}
+                  className={
+                    location?.path === selected &&
+                    i + 1 >= location.start &&
+                    i + 1 <= location.end
+                      ? "sourceHit"
+                      : ""
+                  }
+                >
+                  <i>{i + 1}</i>
+                  <span>{colored(line, selected.split(".").pop() || "")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        {chatMounted && (
+          <div className="aiWrap" hidden={!chatOpen}>
+            <CodeChat
+              id={id}
+              currentFile={active?.content !== undefined ? selected : ""}
+              selection={quote}
+              clear={() => setQuote(undefined)}
+              close={() => openChat(false)}
+              jump={jump}
+              explain={explain}
+              width={width}
+              resize={resize}
+            />
           </div>
         )}
-      </section>
-      {chatMounted && (
-        <div className="aiWrap" hidden={!chatOpen}>
-          <CodeChat
-            id={id}
-            currentFile={active?.content !== undefined ? selected : ""}
-            selection={quote}
-            clear={() => setQuote(undefined)}
-            close={() => openChat(false)}
-            jump={jump}
-            explain={explain}
-            width={width}
-            resize={resize}
-          />
-        </div>
+      </div>
+      {terminalMounted && (
+        <RepositoryTerminal
+          repo={id}
+          visible={terminalVisible && visible}
+          newRequest={newTerminal}
+          close={() => showTerminal(false)}
+        />
       )}
     </div>
   )

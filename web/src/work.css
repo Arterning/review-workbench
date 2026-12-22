@@ -684,3 +684,70 @@ time {
   overflow: auto;
   margin-top: 6px;
 }
+.codeWorkspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.terminalPanel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-width: 0;
+  max-height: 65%;
+  background: #131822;
+  color: #dce3f1;
+  border-top: 1px solid #303644;
+}
+.terminalResize {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: row-resize;
+  touch-action: none;
+  z-index: 4;
+}
+.work .terminalHeader {
+  padding: 4px 10px;
+  gap: 5px;
+  border-color: #303644;
+  flex: none;
+}
+.terminalTabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  gap: 4px;
+}
+.terminalTab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 6px;
+}
+.terminalTab.active {
+  background: #333a48;
+}
+.work .terminalHeader button {
+  padding: 5px 7px;
+  white-space: nowrap;
+}
+.terminalHeader button:hover {
+  background: #414957;
+}
+.terminalView {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 8px 5px;
+}
+.terminalView .xterm {
+  height: 100%;
+}

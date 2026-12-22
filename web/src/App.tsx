@@ -47,6 +47,7 @@ export default function App() {
     "review"
   )
   const git = workspaceMode === "git"
+  const [codeVisited, visitCode] = useState(false)
   const [target, setTarget] = useState<string>()
   const [navigation, navigate] = useState(0)
   const [data, set] = useState<Index>({ repos: [], reviews: [] })
@@ -148,7 +149,10 @@ export default function App() {
         <button
           disabled={!repo}
           className={workspaceMode === "code" ? "active" : ""}
-          onClick={() => setWorkspaceMode("code")}
+          onClick={() => {
+            visitCode(true)
+            setWorkspaceMode("code")
+          }}
         >
           Code
         </button>
@@ -184,11 +188,15 @@ export default function App() {
           />
         </div>
       )}
-      {id && workspaceMode === "code" && (
-        <div className="historyWrap" hidden={settingsOpen}>
+      {id && codeVisited && (
+        <div
+          className="historyWrap"
+          hidden={settingsOpen || workspaceMode !== "code"}
+        >
           <CodeBrowser
             key={id}
             id={id}
+            visible={!settingsOpen && workspaceMode === "code"}
             selector={
               <select
                 aria-label="本地仓库"
