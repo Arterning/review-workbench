@@ -71,6 +71,16 @@ func TestReview(t *testing.T) {
 	var repo Repository
 	body, _ := json.Marshal(Repository{Path: dir})
 	do("POST", "repos", string(body), &repo)
+	var tree []string
+	do("GET", "code/1/tree", "", &tree)
+	if len(tree) != 2 {
+		t.Fatalf("unexpected code tree: %v", tree)
+	}
+	var source File
+	do("GET", "code/1/file?path=app.go", "", &source)
+	if source.New != "after" {
+		t.Fatal("code browser did not read current source")
+	}
 	var modelSettings AIModelSettings
 	do("GET", "model-settings", "", &modelSettings)
 	if modelSettings.Model != "" {

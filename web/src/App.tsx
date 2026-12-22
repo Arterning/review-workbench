@@ -12,6 +12,7 @@ import { Reader, Code, type Location, type Change } from "./Reader"
 import { WorkbenchSettings } from "./WorkbenchSettings"
 import "./work.css"
 import { History } from "./History"
+import { CodeBrowser } from "./CodeBrowser"
 type Repo = { ID: number; Path: string }
 type Report = {
   ID: number
@@ -42,7 +43,10 @@ async function api<T>(
 const empty = { path: "", start: 0, end: 0 }
 
 export default function App() {
-  const [git, setGit] = useState(false)
+  const [workspaceMode, setWorkspaceMode] = useState<"review" | "git" | "code">(
+    "review"
+  )
+  const git = workspaceMode === "git"
   const [target, setTarget] = useState<string>()
   const [navigation, navigate] = useState(0)
   const [data, set] = useState<Index>({ repos: [], reviews: [] })
@@ -125,7 +129,10 @@ export default function App() {
       <header hidden={settingsOpen}>
         <PanelsTopLeft color="#7686ff" />
         <b>Review Workbench</b>
-        <button className={!git ? "active" : ""} onClick={() => setGit(false)}>
+        <button
+          className={workspaceMode === "review" ? "active" : ""}
+          onClick={() => setWorkspaceMode("review")}
+        >
           Review
         </button>
         <button
@@ -133,10 +140,17 @@ export default function App() {
           className={git ? "active" : ""}
           onClick={() => {
             setTarget((t) => t ?? "")
-            setGit(true)
+            setWorkspaceMode("git")
           }}
         >
           Git
+        </button>
+        <button
+          disabled={!repo}
+          className={workspaceMode === "code" ? "active" : ""}
+          onClick={() => setWorkspaceMode("code")}
+        >
+          Code
         </button>
         <span className="muted">{repo?.Path}</span>
         <button onClick={() => setSettingsOpen(true)}>
@@ -151,7 +165,7 @@ export default function App() {
             reports={reports}
             target={target}
             read={(n) => {
-              setGit(false)
+              setWorkspaceMode("review")
               choose(n)
             }}
             selector={
@@ -170,7 +184,28 @@ export default function App() {
           />
         </div>
       )}
-      <div className="body" hidden={git || settingsOpen}>
+      {id && workspaceMode === "code" && (
+        <div className="historyWrap" hidden={settingsOpen}>
+          <CodeBrowser
+            key={id}
+            id={id}
+            selector={
+              <select
+                aria-label="本地仓库"
+                value={id}
+                onChange={(e) => choose(0, +e.target.value)}
+              >
+                {data.repos.map((r) => (
+                  <option key={r.ID} value={r.ID}>
+                    {r.Path.split("/").pop()} · {r.ID}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        </div>
+      )}
+      <div className="body" hidden={workspaceMode !== "review" || settingsOpen}>
         <nav>
           <button className="primary" onClick={add}>
             <Plus size={16} />
@@ -247,7 +282,7 @@ export default function App() {
                     onClick={() => {
                       setTarget(doc.Head)
                       navigate((n) => n + 1)
-                      setGit(true)
+                      setWorkspaceMode("git")
                     }}
                   >
                     <GitBranch size={14} />

@@ -457,3 +457,66 @@ time {
   gap: 6px;
   color: #16a34a;
 }
+.work .codeBrowser nav {
+  width: clamp(240px, 25vw, 340px);
+  flex-shrink: 0;
+}
+.treeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.work .treeHeader button {
+  width: auto;
+  margin: 0;
+}
+.treeHeader small {
+  margin: 10px 8px;
+}
+.work .treeItem {
+  gap: 6px;
+  margin: 1px 0;
+  padding-block: 6px;
+  min-width: 0;
+}
+.treeItem svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.treeItem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.treeExpanded {
+  transform: rotate(90deg);
+}
+.sourceLines {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  font:
+    13px/23px Consolas,
+    monospace;
+  tab-size: 4;
+}
+.sourceLines > div {
+  display: grid;
+  grid-template-columns: 55px minmax(0, 1fr);
+  padding-right: 12px;
+}
+.sourceLines i {
+  text-align: right;
+  padding-right: 12px;
+  color: #8994aa;
+  font-style: normal;
+  user-select: none;
+}
+.sourceLines span {
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+}
+.readOnly {
+  color: #8994aa;
+  font-size: 12px;
+  white-space: nowrap;
+}

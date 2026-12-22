@@ -45,7 +45,7 @@ function Diagram({ source }: { source: string }) {
     <code>{source}</code>
   )
 }
-function colored(source: string, lang: string) {
+export function colored(source: string, lang: string) {
   return hljs.getLanguage(lang) ? (
     <span
       dangerouslySetInnerHTML={{
