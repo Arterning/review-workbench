@@ -520,3 +520,121 @@ time {
   font-size: 12px;
   white-space: nowrap;
 }
+.aiWrap {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 48%;
+}
+.aiPanel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  border-left: 1px solid var(--border);
+  background: var(--card);
+}
+.aiResize {
+  position: absolute;
+  width: 8px;
+  left: -4px;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.aiPanel header {
+  padding: 10px;
+  flex: none;
+}
+.aiPanel header strong {
+  flex: 1;
+  white-space: nowrap;
+}
+.work .aiPanel select {
+  margin: 8px;
+  width: calc(100% - 16px);
+}
+.aiMessages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.aiMessage {
+  margin-bottom: 18px;
+}
+.aiMessage.user {
+  background: var(--muted);
+  border-radius: 9px;
+  padding: 10px;
+}
+.aiMessage small {
+  margin: 0 0 6px;
+}
+.aiMessage p {
+  white-space: pre-wrap;
+}
+.work .aiMessage article {
+  padding: 0;
+  overflow: visible;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.work .aiMessage article > * {
+  margin: 0 0 10px;
+}
+.work .aiMessage pre {
+  padding: 8px;
+  font-size: 12px;
+}
+.aiActivity {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.aiCompose {
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+.aiCompose textarea {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--background);
+}
+.aiReference,
+.aiActions,
+.selectionToolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.aiReference span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  font-size: 12px;
+}
+.aiActions small,
+.selectionToolbar small {
+  margin: 0;
+  flex: 1;
+}
+.selectionToolbar {
+  background: #252c3a;
+  padding: 5px 10px;
+  flex-wrap: wrap;
+}
+.sourceLines .sourceHit {
+  background: #414472;
+}

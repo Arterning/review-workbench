@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go-quick/internal/database"
 	"io"
@@ -91,6 +92,93 @@ func TestReview(t *testing.T) {
 	do("GET", "model-settings", "", &persisted)
 	if persisted.BaseURL != "http://localhost:1234/v1" || persisted.Model != "local-model" || persisted.APIKey != "test-key" {
 		t.Fatal("model settings were not persisted")
+	}
+	modelServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Messages []modelMessage
+			Stream   bool
+		}
+		if r.URL.Path != "/chat/completions" || r.Header.Get("Authorization") != "Bearer test-key" || json.NewDecoder(r.Body).Decode(&input) != nil {
+			http.Error(w, "invalid model request", 400)
+			return
+		}
+		if !input.Stream {
+			fmt.Fprint(w, `{"choices":[{"message":{"role":"assistant","tool_calls":[{"id":"call1","type":"function","function":{"name":"list_files","arguments":"{}"}}]}}]}`)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		last := input.Messages[len(input.Messages)-1]
+		if strings.Contains(last.Content, "stop test") {
+			fmt.Fprint(w, "data: "+`{"choices":[{"delta":{"content":"partial"}}]}`+"\n\n")
+			w.(http.Flusher).Flush()
+			<-r.Context().Done()
+			return
+		}
+		if last.Role == "tool" {
+			if !strings.Contains(last.Content, "after") {
+				t.Errorf("unexpected tool result: %s", last.Content)
+			}
+			fmt.Fprint(w, "data: "+`{"choices":[{"delta":{"content":"Code explained."},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
+			return
+		}
+		if !strings.Contains(last.Content, "after") {
+			t.Error("missing source context")
+		}
+		fmt.Fprint(w, "data: "+`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"app.go\"}"}}]},"finish_reason":"tool_calls"}]}`+"\n\ndata: [DONE]\n\n")
+	}))
+	defer modelServer.Close()
+	modelBody, _ := json.Marshal(AIModelSettings{BaseURL: modelServer.URL, Model: "test", APIKey: "test-key"})
+	do("PUT", "model-settings", string(modelBody), &persisted)
+	var testResult struct{ Tools bool }
+	do("POST", "model-settings/test", string(modelBody), &testResult)
+	if !testResult.Tools {
+		t.Fatal("tool capability not detected")
+	}
+	var conversation ChatSession
+	do("POST", "chat/1/sessions", "", &conversation)
+	chatPath := fmt.Sprintf("chat/1/sessions/%d", conversation.ID)
+	req, _ := http.NewRequest("POST", srv.URL+"/api/work/"+chatPath, strings.NewReader(`{"question":"Explain","path":"app.go","start":1,"end":1,"selection":"after"}`))
+	req.Header.Set("X-Workbench", "1")
+	response, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	if response.StatusCode != 200 || !strings.Contains(string(stream), "Code explained.") || !strings.Contains(string(stream), "read_file") {
+		t.Fatal(string(stream))
+	}
+	var history struct {
+		Messages []ChatMessage
+		Contexts []ChatMessageContext
+	}
+	do("GET", chatPath, "", &history)
+	if len(history.Messages) != 2 || history.Messages[1].Status != "complete" || len(history.Contexts) != 1 || history.Contexts[0].Code != "after" {
+		t.Fatal(history)
+	}
+	req, _ = http.NewRequest("POST", srv.URL+"/api/work/"+chatPath, strings.NewReader(`{"question":"stop test"}`))
+	req.Header.Set("X-Workbench", "1")
+	response, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoder := json.NewDecoder(response.Body)
+	for {
+		var event map[string]string
+		if err = decoder.Decode(&event); err != nil {
+			t.Fatal(err)
+		}
+		if event["type"] == "delta" {
+			break
+		}
+	}
+	var stopped bool
+	do("POST", chatPath+"/stop", "", &stopped)
+	_, _ = io.Copy(io.Discard, response.Body)
+	response.Body.Close()
+	do("GET", chatPath, "", &history)
+	if !stopped || len(history.Messages) != 4 || history.Messages[3].Status != "stopped" || history.Messages[3].Content != "partial" {
+		t.Fatal(history)
 	}
 	t.Run("history", func(t *testing.T) {
 		run("branch", "browse-test")

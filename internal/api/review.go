@@ -36,7 +36,7 @@ func local(host string) bool {
 	return e == nil && (h == "localhost" || net.ParseIP(h).IsLoopback())
 }
 func Workbench(db *gorm.DB, address string) (http.Handler, error) {
-	if err := db.AutoMigrate(&Repository{}, &Review{}, &Credential{}, &AIModelSettings{}); err != nil {
+	if err := db.AutoMigrate(&Repository{}, &Review{}, &Credential{}, &AIModelSettings{}, &ChatSession{}, &ChatMessage{}, &ChatMessageContext{}); err != nil {
 		return nil, err
 	}
 	key := Credential{ID: 1}
@@ -67,6 +67,7 @@ func Workbench(db *gorm.DB, address string) (http.Handler, error) {
 	historyRoutes(mux, db)
 	modelSettingsRoutes(mux, db)
 	codeBrowserRoutes(mux, db)
+	chatRoutes(mux, db)
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key.Token {
 			http.Error(w, "unauthorized", 401)

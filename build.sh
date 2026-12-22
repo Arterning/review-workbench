@@ -25,7 +25,7 @@ find "$embedded_dir" -mindepth 1 -maxdepth 1 ! -name placeholder.html -exec rm -
 cp -a -- "$web_dir/dist/." "$embedded_dir/"
 
 cd -- "$root_dir"
-go build -trimpath -o "$output_dir/go-quick-server" ./cmd/server
-go build -trimpath -o "$output_dir/go-quick" ./cmd/desktop
+go build -trimpath -o "$output_dir/review-workbench-server" ./cmd/server
+go build -trimpath -o "$output_dir/review-workbench" ./cmd/desktop
 
 printf 'Built desktop and HTTP server binaries in %s\n' "$output_dir"

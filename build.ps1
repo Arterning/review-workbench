@@ -20,9 +20,9 @@ Copy-Item -Path (Join-Path $webDir "dist\*") -Destination $embeddedDir -Recurse 
 New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 Push-Location $root
 try {
-    go build -trimpath -o (Join-Path $outputDir "go-quick.exe") ./cmd/desktop
+    go build -trimpath -o (Join-Path $outputDir "review-workbench.exe") ./cmd/desktop
     if ($LASTEXITCODE -ne 0) { throw "Desktop build failed." }
-    go build -trimpath -o (Join-Path $outputDir "go-quick-server.exe") ./cmd/server
+    go build -trimpath -o (Join-Path $outputDir "review-workbench-server.exe") ./cmd/server
     if ($LASTEXITCODE -ne 0) { throw "Server build failed." }
 } finally {
     Pop-Location

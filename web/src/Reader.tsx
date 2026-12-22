@@ -72,20 +72,22 @@ export function Reader({
   toc: boolean
 }) {
   const [titles, set] = useState<string[]>([])
+  const articleRef = useRef<HTMLElement>(null)
   useEffect(() => {
+    if (!toc) return
     const frame = requestAnimationFrame(() =>
       set(
         Array.from(
-          document.querySelectorAll("article h1,article h2,article h3"),
+          articleRef.current?.querySelectorAll("h1,h2,h3") ?? [],
           (h) => h.textContent || ""
         )
       )
     )
     return () => cancelAnimationFrame(frame)
-  }, [content])
+  }, [content, toc])
   return (
     <>
-      <article>
+      <article ref={articleRef}>
         <Markdown
           remarkPlugins={[gfm]}
           skipHtml
@@ -136,8 +138,8 @@ export function Reader({
             <button
               key={i}
               onClick={() =>
-                document
-                  .querySelectorAll("article h1,article h2,article h3")
+                articleRef.current
+                  ?.querySelectorAll("h1,h2,h3")
                   .item(i)
                   ?.scrollIntoView()
               }

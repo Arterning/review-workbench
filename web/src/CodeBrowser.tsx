@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react"
 import { ChevronRight, File, Folder, FolderOpen, RefreshCw } from "lucide-react"
-import { colored } from "./Reader"
+import { colored, type Location } from "./Reader"
+import { CodeChat, type CodeSelection } from "./CodeChat"
+import { Bot } from "lucide-react"
 
 type Node = { name: string; path: string; children?: Map<string, Node> }
 
@@ -87,6 +89,14 @@ export function CodeBrowser({
   const [treeError, failTree] = useState("")
   const [selected, select] = useState("")
   const [expanded, setExpanded] = useState(new Set<string>())
+  const [chatOpen, openChat] = useState(false)
+  const [chatMounted, mountChat] = useState(false)
+  const [selection, setSelection] = useState<CodeSelection>()
+  const [quote, setQuote] = useState<CodeSelection>()
+  const [explain, setExplain] = useState(0)
+  const [width, resize] = useState(380)
+  const [location, setLocation] = useState<Location>()
+  const sourceRef = useRef<HTMLDivElement>(null)
   const [result, setResult] = useState<{
     path: string
     version: number
@@ -146,6 +156,67 @@ export function CodeBrowser({
   const active =
     result?.path === selected && result.version === version ? result : undefined
   const lines = useMemo(() => active?.content?.split("\n"), [active])
+  useEffect(() => {
+    const source = sourceRef.current
+    if (location?.path === selected && active?.content !== undefined) {
+      source
+        ?.querySelector('[data-line="' + location.start + '"]')
+        ?.scrollIntoView({ block: "center" })
+    }
+  }, [location, selected, active])
+  function capture() {
+    const range = window.getSelection()
+    const source = sourceRef.current
+    if (!range || range.isCollapsed || !range.rangeCount || !source) {
+      setSelection(undefined)
+      return
+    }
+    const lineOf = (node: globalThis.Node | null) => {
+      const element = node instanceof Element ? node : node?.parentElement
+      const line = element?.closest("[data-line]")
+      return line && source.contains(line)
+        ? Number(line.getAttribute("data-line"))
+        : 0
+    }
+    const a = lineOf(range.anchorNode),
+      b = lineOf(range.focusNode)
+    if (!a || !b || !range.toString().trim()) {
+      setSelection(undefined)
+      return
+    }
+    const start = Math.min(a, b),
+      end = Math.max(a, b)
+    setSelection({
+      path: selected,
+      start,
+      end,
+      selection: lines?.slice(start - 1, end).join("\n") ?? "",
+    })
+  }
+  function ask(explanation = false) {
+    if (selection) setQuote(selection)
+    mountChat(true)
+    openChat(true)
+    if (explanation) setExplain((n) => n + 1)
+    setSelection(undefined)
+    window.getSelection()?.removeAllRanges()
+  }
+  function jump(loc: Location) {
+    if (!paths?.includes(loc.path)) {
+      alert("仓库中找不到该文件")
+      return
+    }
+    setExpanded((old) => {
+      const next = new Set(old)
+      const parts = loc.path.split("/")
+      for (let i = 1; i < parts.length; i++)
+        next.add(parts.slice(0, i).join("/"))
+      return next
+    })
+    select(loc.path)
+    setLocation(loc)
+    setSelection(undefined)
+  }
   return (
     <div className="body codeBrowser">
       <nav>
@@ -167,7 +238,11 @@ export function CodeBrowser({
               depth={0}
               selected={selected}
               expanded={expanded}
-              select={select}
+              select={(path) => {
+                select(path)
+                setSelection(undefined)
+                setLocation(undefined)
+              }}
               toggle={(path) =>
                 setExpanded((old) => {
                   const next = new Set(old)
@@ -183,7 +258,28 @@ export function CodeBrowser({
         <header>
           <strong title={selected}>{selected || "源码查看"}</strong>
           <span className="readOnly">只读</span>
+          <button
+            title="AI 代码助手"
+            onClick={() => (chatOpen ? openChat(false) : ask())}
+          >
+            <Bot size={17} />
+            <span>AI</span>
+          </button>
         </header>
+        {selection?.path === selected && (
+          <div className="selectionToolbar">
+            <small>
+              {selection.start}-{selection.end} 行
+            </small>
+            <button onClick={() => ask()}>向 AI 提问</button>
+            <button onClick={() => ask(true)}>解释代码</button>
+            <button
+              onClick={() => navigator.clipboard.writeText(selection.selection)}
+            >
+              复制
+            </button>
+          </div>
+        )}
         {!selected ? (
           <center>选择文件查看源码</center>
         ) : !active ? (
@@ -191,9 +287,25 @@ export function CodeBrowser({
         ) : active.error ? (
           <center>{active.error}</center>
         ) : (
-          <div className="sourceLines" key={selected + version}>
+          <div
+            className="sourceLines"
+            ref={sourceRef}
+            key={selected + version}
+            onMouseUp={capture}
+            onKeyUp={capture}
+          >
             {lines?.map((line, i) => (
-              <div key={i}>
+              <div
+                key={i}
+                data-line={i + 1}
+                className={
+                  location?.path === selected &&
+                  i + 1 >= location.start &&
+                  i + 1 <= location.end
+                    ? "sourceHit"
+                    : ""
+                }
+              >
                 <i>{i + 1}</i>
                 <span>{colored(line, selected.split(".").pop() || "")}</span>
               </div>
@@ -201,6 +313,21 @@ export function CodeBrowser({
           </div>
         )}
       </section>
+      {chatMounted && (
+        <div className="aiWrap" hidden={!chatOpen}>
+          <CodeChat
+            id={id}
+            currentFile={active?.content !== undefined ? selected : ""}
+            selection={quote}
+            clear={() => setQuote(undefined)}
+            close={() => openChat(false)}
+            jump={jump}
+            explain={explain}
+            width={width}
+            resize={resize}
+          />
+        </div>
+      )}
     </div>
   )
 }

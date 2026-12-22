@@ -85,6 +85,27 @@ export function WorkbenchSettings({ back }: { back: () => void }) {
     update((old) => ({ ...old, [key]: value }))
     notify("")
   }
+  async function testConnection() {
+    busy(true)
+    fail("")
+    notify("")
+    try {
+      const res = await fetch("/api/work/model-settings/test", {
+        method: "POST",
+        headers: { "X-Workbench": "1", "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      })
+      if (!res.ok) throw Error(await res.text())
+      const data = (await res.json()) as { tools: boolean }
+      notify(
+        data.tools ? "连接成功，支持工具调用" : "连接成功，未确认工具调用能力"
+      )
+    } catch (e) {
+      fail(String(e))
+    } finally {
+      busy(false)
+    }
+  }
 
   function leave() {
     if (!saving && (!dirty || confirm("模型配置尚未保存，确定返回工作台？")))
@@ -174,6 +195,13 @@ export function WorkbenchSettings({ back }: { back: () => void }) {
                   配置保存在本地 SQLite 数据库，密钥以明文存储。
                 </p>
                 <div className="settingsActions">
+                  <button
+                    type="button"
+                    disabled={!form.baseURL || !form.model || saving}
+                    onClick={() => void testConnection()}
+                  >
+                    测试连接
+                  </button>
                   <button className="primary" disabled={!dirty || saving}>
                     {saving ? "保存中…" : "保存配置"}
                   </button>
