@@ -264,4 +264,31 @@ func TestReview(t *testing.T) {
 	if len(next.Items) != 1 || next.Items[0].SHA != logs.Items[1].SHA {
 		t.Fatal(next)
 	}
+	run("config", "user.name", "Test")
+	run("config", "user.email", "test@example.org")
+	run("config", "commit.gpgsign", "false")
+	write("app.go", "staged")
+	run("add", "app.go")
+	write("app.go", "latest")
+	write("created.txt", "new file")
+	if err := os.Remove(filepath.Join(dir, "new.txt")); err != nil {
+		t.Fatal(err)
+	}
+	var committed struct{ SHA, Branch string }
+	do("POST", "git/1/commit", `{"message":"All working tree changes"}`, &committed)
+	if committed.SHA == "" || committed.Branch == "" {
+		t.Fatal(committed)
+	}
+	if status, err := git(ctx, dir, "status", "--porcelain"); err != nil || status != "" {
+		t.Fatal(status, err)
+	}
+	if content, err := git(ctx, dir, "show", "HEAD:app.go"); err != nil || content != "latest" {
+		t.Fatal(content, err)
+	}
+	if content, err := git(ctx, dir, "show", "HEAD:created.txt"); err != nil || content != "new file" {
+		t.Fatal(content, err)
+	}
+	if _, err := git(ctx, dir, "show", "HEAD:new.txt"); err == nil {
+		t.Fatal("deleted file was retained")
+	}
 }

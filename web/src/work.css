@@ -638,3 +638,49 @@ time {
 .sourceLines .sourceHit {
   background: #414472;
 }
+.commitForm {
+  flex: none;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.commitForm label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.commitInputRow {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  min-width: 0;
+}
+.commitInputRow textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  max-height: 150px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.commitInputRow button {
+  flex: none;
+  white-space: nowrap;
+}
+.commitInputRow button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.commitForm small {
+  margin: 6px 0 0;
+  font-weight: 400;
+}
+.commitForm p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow: auto;
+  margin-top: 6px;
+}

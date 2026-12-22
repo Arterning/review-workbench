@@ -53,6 +53,10 @@ export function History(props: Props) {
   const [sha, select] = useState(props.target)
   const [input, typeQuery] = useState("")
   const [query, search] = useState("")
+  const [commitMessage, setCommitMessage] = useState("")
+  const [committing, setCommitting] = useState(false)
+  const [commitError, setCommitError] = useState("")
+  const [commitNotice, setCommitNotice] = useState("")
   useEffect(() => {
     const timer = setTimeout(() => search(input.trim()), 250)
     return () => clearTimeout(timer)
@@ -61,6 +65,35 @@ export function History(props: Props) {
   const { value, error } = useData<{ current: string; refs: string[] }>(
     base + "branches?v=" + version
   )
+  async function commitAll() {
+    if (committing || !commitMessage.trim()) return
+    setCommitting(true)
+    setCommitError("")
+    setCommitNotice("")
+    try {
+      const response = await fetch("/api/work/" + base + "commit", {
+        method: "POST",
+        headers: { "X-Workbench": "1", "Content-Type": "application/json" },
+        body: JSON.stringify({ message: commitMessage }),
+      })
+      if (!response.ok) throw Error(await response.text())
+      const result = (await response.json()) as { sha: string; branch: string }
+      setCommitMessage("")
+      setCommitNotice(
+        "已提交 " + result.sha.slice(0, 8) + " · " + result.branch
+      )
+      setBranch("")
+      typeQuery("")
+      search("")
+      select("")
+      bump((v) => v + 1)
+    } catch (e) {
+      setCommitError(String(e))
+      bump((v) => v + 1)
+    } finally {
+      setCommitting(false)
+    }
+  }
   return (
     <div className="body history">
       <nav>
@@ -120,6 +153,51 @@ export function History(props: Props) {
         />
       </nav>
       <main>
+        {!sha && (
+          <form
+            className="commitForm"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void commitAll()
+            }}
+          >
+            <label htmlFor="commit-message">
+              提交全部工作区变更 · {value?.current || "当前分支"}
+            </label>
+            <div className="commitInputRow">
+              <textarea
+                id="commit-message"
+                placeholder="输入 Commit Message"
+                value={commitMessage}
+                onChange={(e) => setCommitMessage(e.target.value)}
+                disabled={committing}
+                rows={2}
+              />
+              <button
+                type="submit"
+                className="primary"
+                disabled={
+                  committing || !commitMessage.trim() || !value?.current
+                }
+              >
+                {committing ? "提交中…" : "提交全部"}
+              </button>
+            </div>
+            <small>
+              包含已暂存、未暂存和未忽略的新文件，提交到当前本地分支。
+            </small>
+            {commitError && (
+              <p role="alert" className="settingsError">
+                {commitError}
+              </p>
+            )}
+            {commitNotice && (
+              <p role="status" className="settingsNotice">
+                {commitNotice}
+              </p>
+            )}
+          </form>
+        )}
         <Detail
           key={sha + version}
           base={base}

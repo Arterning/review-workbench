@@ -65,6 +65,7 @@ func Workbench(db *gorm.DB, address string) (http.Handler, error) {
 	transport := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 	mux := http.NewServeMux()
 	historyRoutes(mux, db)
+	commitRoutes(mux, db)
 	modelSettingsRoutes(mux, db)
 	codeBrowserRoutes(mux, db)
 	chatRoutes(mux, db)
