@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"log"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"go-quick/internal/appserver"
 )
+
+//go:embed icon.png
+var appIcon []byte
 
 func main() {
 	backend, err := appserver.Start("127.0.0.1:17890")
@@ -18,6 +22,7 @@ func main() {
 
 	app := application.New(application.Options{
 		Name:        "Review Workbench",
+		Icon:        appIcon,
 		Description: "A reusable Go HTTP and Wails application starter",
 		OnShutdown:  func() { shutdownBackend(backend) },
 	})
