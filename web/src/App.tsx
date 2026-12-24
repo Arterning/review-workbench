@@ -57,6 +57,7 @@ export default function App() {
   const [doc, show] = useState<Report>()
   const [loc, focus] = useState<Location>(empty)
   const [source, toggle] = useState(false)
+  const [entryDirection, setEntryDirection] = useState<-1 | 1>()
   const [error, fail] = useState("")
   const [refresh, reload] = useState(0)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -64,6 +65,14 @@ export default function App() {
   const id = repo?.ID
   const reports = data.reviews.filter((r) => r.RepositoryID === id)
   const file = doc?.Files.find((f) => f.Path === loc.path) || doc?.Files[0]
+  const fileIndex = file && doc ? doc.Files.indexOf(file) : -1
+  function moveFile(direction: -1 | 1) {
+    const adjacent = doc?.Files[fileIndex + direction]
+    if (!adjacent) return
+    setEntryDirection(direction)
+    focus({ ...empty, path: adjacent.Path })
+    toggle(false)
+  }
   useEffect(() => {
     let active = true
     const load = () =>
@@ -101,6 +110,7 @@ export default function App() {
     open(n)
     view(n ? 0 : 2)
     focus(empty)
+    setEntryDirection(undefined)
     toggle(false)
     fail("")
     show(undefined)
@@ -122,6 +132,7 @@ export default function App() {
       return
     }
     focus(l)
+    setEntryDirection(undefined)
     view(1)
     toggle(true)
   }
@@ -344,7 +355,10 @@ export default function App() {
                       <button
                         key={f.Path}
                         className={f === file ? "active" : ""}
-                        onClick={() => focus({ ...empty, path: f.Path })}
+                        onClick={() => {
+                          setEntryDirection(undefined)
+                          focus({ ...empty, path: f.Path })
+                        }}
                       >
                         <b>{f.Status}</b>
                         {f.Path}
@@ -360,6 +374,20 @@ export default function App() {
                       loc={loc}
                       source={source}
                       toggle={() => toggle(!source)}
+                      navigation={
+                        mode === 2
+                          ? {
+                              enter: entryDirection,
+                              previous:
+                                fileIndex > 0 ? () => moveFile(-1) : undefined,
+                              next:
+                                fileIndex >= 0 &&
+                                fileIndex < doc.Files.length - 1
+                                  ? () => moveFile(1)
+                                  : undefined,
+                            }
+                          : undefined
+                      }
                     />
                   ) : (
                     <center>没有文件变更</center>

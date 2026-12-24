@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, type ReactNode } from "react"
 import { BookOpen, Copy, GitBranch, RefreshCw } from "lucide-react"
-import { Code, type Change } from "./Reader"
+import { Code, type Change, type DiffFileNavigation } from "./Reader"
 
 type Commit = {
   SHA: string
@@ -318,6 +318,11 @@ function Detail({
 }: Props & { base: string; sha: string; select: (sha: string) => void }) {
   const [path, pick] = useState("")
   const [source, toggle] = useState(false)
+  const [entryDirection, setEntryDirection] = useState<-1 | 1>()
+  const activeFileButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    activeFileButton.current?.scrollIntoView({ block: "nearest" })
+  }, [path])
   const { value, error } = useData<{
     info?: Commit
     files?: Entry[]
@@ -326,6 +331,22 @@ function Detail({
   if (!value) return <center>{error || "正在读取变更…"}</center>
   const files: Entry[] = value.files || value.Files || []
   const current = files.find((f) => f.Path === path) || files[0]
+  const fileIndex = files.indexOf(current)
+  function moveFile(direction: -1 | 1) {
+    const adjacent = files[fileIndex + direction]
+    if (!adjacent) return
+    setEntryDirection(direction)
+    pick(adjacent.Path)
+    toggle(false)
+  }
+  const navigation: DiffFileNavigation = {
+    enter: entryDirection,
+    previous: fileIndex > 0 ? () => moveFile(-1) : undefined,
+    next:
+      fileIndex >= 0 && fileIndex < files.length - 1
+        ? () => moveFile(1)
+        : undefined,
+  }
   const c = value.info
   return (
     <>
@@ -375,7 +396,11 @@ function Detail({
             <button
               key={f.Path}
               className={current === f ? "active" : ""}
-              onClick={() => pick(f.Path)}
+              ref={current === f ? activeFileButton : undefined}
+              onClick={() => {
+                setEntryDirection(undefined)
+                pick(f.Path)
+              }}
             >
               <b>{f.Status}</b>
               {f.Status === "R" ? f.OldPath + " → " : ""}
@@ -394,6 +419,8 @@ function Detail({
             }
             source={source}
             toggle={() => toggle(!source)}
+            navigation={navigation}
+            path={current.Path}
           />
         )}
       </div>
@@ -405,28 +432,63 @@ function FileView({
   url,
   source,
   toggle,
+  navigation,
+  path,
 }: {
   file?: Change
   url: string
   source: boolean
   toggle: () => void
+  navigation: DiffFileNavigation
+  path: string
 }) {
   if (file)
-    return <Code file={file} source={source} toggle={toggle} loc={empty} />
-  return <HistoricalFile url={url} source={source} toggle={toggle} />
+    return (
+      <Code
+        file={file}
+        source={source}
+        toggle={toggle}
+        loc={empty}
+        navigation={navigation}
+      />
+    )
+  return (
+    <HistoricalFile
+      url={url}
+      source={source}
+      toggle={toggle}
+      navigation={navigation}
+      path={path}
+    />
+  )
 }
 function HistoricalFile({
   url,
   source,
   toggle,
+  navigation,
+  path,
 }: {
   url: string
   source: boolean
   toggle: () => void
+  navigation: DiffFileNavigation
+  path: string
 }) {
   const { value, error } = useData<Change>(url)
-  return value ? (
-    <Code file={value} source={source} toggle={toggle} loc={empty} />
+  const file =
+    value ??
+    (error
+      ? { Path: path, Old: "", New: "", Status: "M", Warning: error }
+      : undefined)
+  return file ? (
+    <Code
+      file={file}
+      source={source}
+      toggle={toggle}
+      loc={empty}
+      navigation={navigation}
+    />
   ) : (
     <center>{error || "读取文件中…"}</center>
   )

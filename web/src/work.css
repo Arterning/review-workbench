@@ -221,6 +221,12 @@ time {
 .diffNav button:disabled {
   opacity: 0.35;
 }
+.diffBoundary {
+  color: #f8c660;
+  font-size: 11px;
+  white-space: normal;
+  max-width: 110px;
+}
 .code header strong {
   flex: 1;
   min-width: 0;

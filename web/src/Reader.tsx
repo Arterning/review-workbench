@@ -152,24 +152,35 @@ export function Reader({
     </>
   )
 }
+export type DiffFileNavigation = {
+  previous?: () => void
+  next?: () => void
+  enter?: -1 | 1
+}
+
 function DiffNavigation({
   lines,
   starts,
+  files,
 }: {
   lines: RefObject<HTMLDivElement | null>
   starts: number[]
+  files?: DiffFileNavigation
 }) {
-  const [index, setIndex] = useState(-1)
-  function jump(direction: number) {
+  const [index, setIndex] = useState(() =>
+    starts.length && files?.enter
+      ? files.enter === 1
+        ? 0
+        : starts.length - 1
+      : -1
+  )
+  const [boundary, setBoundary] = useState<-1 | 0 | 1>(0)
+  const selected = Math.min(index, starts.length - 1)
+
+  useEffect(() => {
     const container = lines.current
-    if (!container || !starts.length) return
-    const next =
-      index < 0
-        ? direction > 0
-          ? 0
-          : starts.length - 1
-        : (index + direction + starts.length) % starts.length
-    const row = container.children[starts[next]]
+    const row = container?.children[starts[selected]]
+    if (!container || !row) return
     container
       .querySelector(".selectedChange")
       ?.classList.remove("selectedChange")
@@ -180,25 +191,70 @@ function DiffNavigation({
         container.getBoundingClientRect().top -
         60
     )
-    setIndex(next)
+  }, [lines, starts, selected])
+
+  function jump(direction: -1 | 1) {
+    const adjacent = direction === 1 ? files?.next : files?.previous
+    if (!starts.length) {
+      adjacent?.()
+      return
+    }
+    const next =
+      selected < 0
+        ? direction === 1
+          ? 0
+          : starts.length - 1
+        : selected + direction
+    if (next >= 0 && next < starts.length) {
+      setBoundary(0)
+      setIndex(next)
+      return
+    }
+    if (!files) {
+      setIndex(direction === 1 ? 0 : starts.length - 1)
+      return
+    }
+    if (!adjacent) return
+    if (boundary === direction) {
+      adjacent()
+    } else {
+      setBoundary(direction)
+    }
   }
+  const previousDisabled =
+    (!starts.length && !files?.previous) ||
+    (!!files && selected === 0 && !files.previous)
+  const nextDisabled =
+    (!starts.length && !files?.next) ||
+    (!!files &&
+      starts.length > 0 &&
+      selected === starts.length - 1 &&
+      !files.next)
+  const previousTitle =
+    boundary === -1 ? "再按一次，跳转到上一文件" : "上一处变更"
+  const nextTitle = boundary === 1 ? "再按一次，跳转到下一文件" : "下一处变更"
   return (
     <div className="diffNav">
+      {boundary !== 0 && (
+        <span className="diffBoundary" role="status">
+          {boundary === 1 ? "再按 ↓ 下一文件" : "再按 ↑ 上一文件"}
+        </span>
+      )}
       <button
-        disabled={!starts.length}
-        aria-label="上一处变更"
-        title="上一处变更"
+        disabled={previousDisabled}
+        aria-label={previousTitle}
+        title={previousTitle}
         onClick={() => jump(-1)}
       >
         <ArrowUp size={16} />
       </button>
       <span aria-live="polite">
-        {index + 1} / {starts.length}
+        {selected + 1} / {starts.length}
       </span>
       <button
-        disabled={!starts.length}
-        aria-label="下一处变更"
-        title="下一处变更"
+        disabled={nextDisabled}
+        aria-label={nextTitle}
+        title={nextTitle}
         onClick={() => jump(1)}
       >
         <ArrowDown size={16} />
@@ -211,11 +267,13 @@ export function Code({
   loc,
   source,
   toggle,
+  navigation,
 }: {
   file: Change
   loc: Location
   source: boolean
   toggle: () => void
+  navigation?: DiffFileNavigation
 }) {
   const rows = useMemo(() => {
     let a = 1,
@@ -265,8 +323,12 @@ export function Code({
     <section className="code">
       <header>
         <strong title={file.Path}>{file.Path}</strong>
-        {!source && rows && !file.Warning && (
-          <DiffNavigation lines={lines} starts={starts} />
+        {!source && ((rows && !file.Warning) || navigation) && (
+          <DiffNavigation
+            lines={lines}
+            starts={file.Warning ? [] : starts}
+            files={navigation}
+          />
         )}
         <button onClick={toggle}>{source ? "查看 Diff" : "查看源码"}</button>
       </header>
