@@ -157,6 +157,7 @@ func searchLog(ctx context.Context, dir, ref, query string, skip uint64) (page, 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "git", "-C", dir, "log", "--no-show-signature", "--decorate=short", "-z", format+"%x00%B", ref, "--")
+	prepareGitProcess(cmd)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
 		return page{}, err

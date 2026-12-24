@@ -28,6 +28,7 @@ type File struct{ Path, Old, New, Status, Warning string }
 
 func git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.fsmonitor=false", "-C", dir}, args...)...)
+	prepareGitProcess(cmd)
 	var out bytes.Buffer
 	cmd.Stdout = &limitedBuffer{&out}
 	if err := cmd.Run(); err != nil {

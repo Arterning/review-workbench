@@ -41,6 +41,7 @@ func commitRoutes(mux *http.ServeMux, db *gorm.DB) {
 		defer cancel()
 		run := func(args ...string) (string, error) {
 			cmd := exec.CommandContext(ctx, "git", append([]string{"-C", repo.Path}, args...)...)
+			prepareGitProcess(cmd)
 			cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never")
 			out, err := cmd.CombinedOutput()
 			return strings.TrimSpace(string(out)), err
